@@ -895,7 +895,7 @@ function drawH(){const b=E('historyListTopV1'),h=H();b.innerHTML=h.length?'':'<p
 function cfg(){try{return {to:'soporteinstalaciones@verisure.es',cc:'angel.garcia@verisure.es',subject:'Valoración - {instalacion} / {mantenimiento}',body:'Buenos días,\n\nAdjunto la valoración correspondiente a la instalación {instalacion} y mantenimiento {mantenimiento}.\n\nPropuesta realizada al cliente:\n{material}\n\nDirección: {direccion}\n\nUn saludo.',...JSON.parse(localStorage.getItem(MK)||'{}')}}catch(e){return {}}}
 function mat(){const c={};state.zones.forEach(z=>(z.elements||[]).forEach(k=>c[k]=(c[k]||0)+1));return Object.entries(c).map(([k,n])=>`${n} x ${(devices.find(x=>x[0]===k)||[k,k])[1]}`).join('\n')||'Sin material indicado'}
 function R(t){const v={cliente:state.clienteNombre||'',direccion:[state.direccion,state.numero,state.portal&&('Portal '+state.portal),state.escalera&&('Esc. '+state.escalera),state.piso&&('Piso '+state.piso),state.letra].filter(Boolean).join(' '),material:mat()};return String(t||'').replace(/\{(cliente|direccion|material)\}/g,(_,k)=>v[k])}
-function store(){save();let h=H();h.unshift({id:Date.now(),date:new Date().toISOString(),state:JSON.parse(JSON.stringify(state)),st:localStorage.getItem('sigTec'),sc:localStorage.getItem('sigCli')});localStorage.setItem(HK,JSON.stringify(h.slice(0,20)))}
+function store(){save();let h=H();const kV2=s=>String((s&&s.mantenimiento)||[(s&&s.clienteNombre)||'',(s&&s.direccion)||'',(s&&s.numero)||'',(s&&s.cp)||''].join('|')).trim();if(kV2(state).replace(/\|/g,''))h=h.filter(x=>kV2(x.state)!==kV2(state));h.unshift({id:Date.now(),date:new Date().toISOString(),state:JSON.parse(JSON.stringify(state)),st:localStorage.getItem('sigTec'),sc:localStorage.getItem('sigCli')});localStorage.setItem(HK,JSON.stringify(h.slice(0,20)))}
 
 function dataUrlBytesV1(url){
  const b=atob(url.split(',')[1]),a=new Uint8Array(b.length);
@@ -985,7 +985,7 @@ function twoJpegsPdfV1(c1,c2){
 }
 function nativePdfBlobV1(){const p=renderPDFPages();return twoJpegsPdfV1(p[0],p[1])}
 function downloadBlobV1(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1200)}
-function saveHistoryV1(){save();let h=[];try{h=JSON.parse(localStorage.getItem(HK)||'[]')}catch(e){};h.unshift({id:Date.now(),date:new Date().toISOString(),state:JSON.parse(JSON.stringify(state)),st:localStorage.getItem('sigTec'),sc:localStorage.getItem('sigCli')});localStorage.setItem(HK,JSON.stringify(h.slice(0,20)))}
+function saveHistoryV1(){save();let h=[];try{h=JSON.parse(localStorage.getItem(HK)||'[]')}catch(e){};const kV2=s=>String((s&&s.mantenimiento)||[(s&&s.clienteNombre)||'',(s&&s.direccion)||'',(s&&s.numero)||'',(s&&s.cp)||''].join('|')).trim();if(kV2(state).replace(/\|/g,''))h=h.filter(x=>kV2(x.state)!==kV2(state));h.unshift({id:Date.now(),date:new Date().toISOString(),state:JSON.parse(JSON.stringify(state)),st:localStorage.getItem('sigTec'),sc:localStorage.getItem('sigCli')});localStorage.setItem(HK,JSON.stringify(h.slice(0,20)))}
 E('downloadPdfV1').onclick=()=>{try{save();const blob=nativePdfBlobV1();downloadBlobV1(blob,`VALORACION_${safeFilePart(state.clienteNombre)||'PROSPECTO'}.pdf`);showSharePointMessage('PDF generado')}catch(e){showSharePointMessage('Error al generar PDF: '+(e.message||e))}};
 window._v2={nativePdfBlobV1,downloadBlobV1,saveHistoryV1,mailCfgV1,renderMailV1};
 E('finishV13').onclick=()=>{try{
@@ -1085,11 +1085,16 @@ function hit(p){const t=tol(16);
  const op=P().filter(o=>o.type==='door'||o.type==='window');for(let i=op.length-1;i>=0;i--)if(Math.hypot(op[i].x-p.x,op[i].y-p.y)<=op[i].len/2+t)return op[i];
  let best=null;roomsList().forEach(r=>{if(inRect({x:r.x-t,y:r.y-t,w:r.w+2*t,h:r.h+2*t},p.x,p.y)&&(!best||r.w*r.h<best.w*best.h))best=r});if(best)return best;
  const ls=P().filter(o=>o.type==='line');for(let i=ls.length-1;i>=0;i--)if(distSeg(p,ls[i])<=8+t)return ls[i];
+ const fr=P().filter(o=>o.type==='free');for(let i=fr.length-1;i>=0;i--){const q=fr[i].points;for(let k=1;k<q.length;k++)if(distSeg(p,{x1:q[k-1].x,y1:q[k-1].y,x2:q[k].x,y2:q[k].y})<=8+t)return fr[i]}
  return null}
 function placeOpening(p){const nw=nearestWall(p,tol(46));if(!nw){showSharePointMessage('Toca sobre una pared o sobre el borde de una estancia');return}
- const o={type:tool,x:nw.x,y:nw.y,o:nw.o,s:-1,len:tool==='door'?46:64};P().push(o);selObj=o;redrawPlan();save();updateSelPanel()}
+ const o={type:tool,x:nw.x,y:nw.y,o:nw.o,s:-1,len:tool==='door'?46:64};P().push(o);selObj=o;
+ if(tool==='window'){let dx=o.x,dy=o.y;const rm=roomsList().find(r=>onWall(o,r));if(rm){const cx=rm.x+rm.w/2,cy=rm.y+rm.h/2;if(o.o==='h')dy+=(cy>o.y?1:-1)*30;else dx+=(cx>o.x?1:-1)*30}
+  P().push({type:'device',code:'M',x:dx,y:dy});syncZonesQuiet();showSharePointMessage('Ventana colocada con su Magnético (M)')}redrawPlan();save();updateSelPanel()}
 function onDown(e){
  if(e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0))return;
+ if(tool==='erase'){e.preventDefault();e.stopImmediatePropagation();const h=hit(planPos(e));if(!h){showSharePointMessage('Goma: toca justo encima de lo que quieras borrar');return}
+  selObj=h;E('delV13').click();return}
  if(!['select','room','door','window'].includes(tool)){if(tool!=='move')snap();return}
  e.preventDefault();e.stopImmediatePropagation();
  const p=planPos(e);snap();
@@ -1120,7 +1125,7 @@ pc.addEventListener('pointercancel',onUp,true);
 const st=document.createElement('style');st.textContent=`
 .planStep .fullTools,.planStep .fullDevices,#roomBarV2{flex-wrap:wrap!important;overflow-x:visible!important;white-space:normal!important}
 .planStep .fullTools button{min-height:38px!important;padding:6px 9px!important;font-size:13px!important}
-.planStep .fullDevices button.device{min-width:44px;min-height:40px!important;padding:6px 8px!important;font-weight:700}
+.planStep .fullDevices button.device{min-width:66px;min-height:54px!important;padding:4px 6px!important;font-weight:700;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}.device .dc{font-size:17px}.device .dn{font-size:10.5px;font-weight:600;color:#555}
 #roomBarV2{display:none;gap:6px;width:100%;align-items:center}
 #roomBarV2 button,#roomBarV2 select{min-height:40px;font-size:13px;padding:6px 10px}
 #activeDevV2{font-size:13px;color:#444;padding:0 4px;min-height:16px}
@@ -1142,6 +1147,8 @@ const tools=document.querySelector('.fullTools'),bar=document.querySelector('.pl
 const mk=(txt,tl)=>{const b=document.createElement('button');b.className='secondary';b.dataset.fulltool=tl;b.textContent=txt;b.onclick=()=>setTool(tl);return b};
 const moveBtn=tools.querySelector('[data-fulltool="move"]'),wallBtn=tools.querySelector('[data-fulltool="wall"]');
 [mk('Estancia','room'),mk('Puerta','door'),mk('Ventana','window')].forEach(b=>tools.insertBefore(b,wallBtn));
+document.querySelectorAll('[data-tool="erase"],[data-fulltool="erase"]').forEach(b=>{b.textContent='Goma';b.title='Toca lo que quieras borrar'});
+E('delV13').style.display='none';['clearPlan','clearPlanFull'].forEach(i=>{if(E(i))E(i).textContent='Vaciar todo'});
 E('selectV13').dataset.fulltool='select';E('selectV13').onclick=()=>setTool('select');
 const imanBtn=document.createElement('button');imanBtn.className='secondary';imanBtn.id='imanV2';
 function paintIman(){imanBtn.textContent='Imán: '+(iman?'sí':'no');imanBtn.setAttribute('aria-pressed',iman?'true':'false')}
@@ -1151,7 +1158,8 @@ COMUNES.forEach(k=>{const b=document.createElement('button');b.className='second
 const more=document.createElement('select');more.innerHTML='<option value="">Otras…</option>'+rooms.filter(r=>!COMUNES.includes(r)).map(r=>`<option>${r}</option>`).join('');more.onchange=()=>{if(more.value){addRoom(more.value);more.value=''}};roomBar.appendChild(more);
 bar.appendChild(roomBar);
 const activeDev=document.createElement('div');activeDev.id='activeDevV2';bar.appendChild(activeDev);
-document.querySelectorAll('.device').forEach(b=>{const c=b.dataset.code;b.title=devName(c);b.textContent=c});
+const SHORT={C:'Central',F:'Foto',DDI:'Sentinel',M:'Magnét.',R:'Rotura',T:'Teclado',P:'Perim.',S:'Sirena',A:'Pulsador',I:'Inercial',L:'Lapa',CF:'C. fuerte',VC:'Cámara'};
+document.querySelectorAll('.device').forEach(b=>{const c=b.dataset.code;b.title=devName(c);b.innerHTML='<span class="dc">'+c+'</span><span class="dn">'+(SHORT[c]||devName(c))+'</span>'});
 const selPanel=document.createElement('div');selPanel.id='selPanelV2';selPanel.style.display='none';
 document.querySelector('#planWrap').appendChild(selPanel);
 function addRoom(kind){snap();const d=ROOMDEF[kind]||[180,180];const n=roomsList().filter(r=>r.kind===kind).length;const k=roomsList().length%6;
@@ -1174,7 +1182,7 @@ E('dupV13').onclick=()=>{const o=selObj;if(!o||!P().includes(o)){showSharePointM
  P().push(c);selObj=c;redrawPlan();save();updateSelPanel();syncZonesQuiet()};
 E('undoFull').onclick=undoV2;E('undo').onclick=undoV2;E('redoV13').onclick=redoV2;
 const oldSetTool=setTool;
-setTool=function(n){oldSetTool(n);roomBar.style.display=(n==='room')?'flex':'none';if(!['select','room'].includes(n)&&!['door','window'].includes(n)){selObj=null}activeDev.textContent='';redrawPlan();updateSelPanel()};
+setTool=function(n){oldSetTool(n);roomBar.style.display=(n==='room')?'flex':'none';if(!['select','room'].includes(n)&&!['door','window'].includes(n)){selObj=null}activeDev.textContent=(n==='erase')?'Goma: toca lo que quieras borrar (se borra al tocar).':(n==='select'?'Toca algo para seleccionarlo; arrástralo para moverlo.':'');redrawPlan();updateSelPanel()};
 const oldSelectDevice=selectDevice;
 selectDevice=function(c){oldSelectDevice(c);roomBar.style.display='none';selObj=null;activeDev.textContent='Dispositivo activo: '+c+' · '+devName(c)+'. Toca el croquis para colocar.';redrawPlan();updateSelPanel()};
 
@@ -1229,7 +1237,7 @@ window.materialUIV2=function(){const b=E('materialV13');if(!b)return;b.innerHTML
 
 /* ---------- pasos ---------- */
 const oldShowStep=showStep;
-showStep=function(n){if(n!==2){selObj=null;guides=[]}if(n===3)syncZones();oldShowStep(n);if(n===3)renderZones();if(n===2)updateSelPanel()};
+showStep=function(n){if(n!==2){selObj=null;guides=[]}if(n===3)syncZones();oldShowStep(n);if(n===3)renderZones();if(n===2){setTool('select');updateSelPanel()}};
 
 /* ---------- final y correo ---------- */
 function sentPanel(name,blob,mailto){const o=document.createElement('div');o.id='sentV2';
@@ -1248,6 +1256,70 @@ async function finishV2(){try{const v=window._v2;save();v.saveHistoryV1();
  sentPanel(name,blob,mailto);setTimeout(()=>{window.location.href=mailto},450)}catch(e){showSharePointMessage('Error al preparar correo: '+(e.message||e))}}
 E('finishV13').onclick=finishV2;
 window.__v2={syncZones,resumen,roomOf,avisos,addRoom,get sel(){return selObj},set sel(v){selObj=v},get iman(){return iman},set iman(v){iman=v;paintIman()},undoV2,redoV2};
+
+/* ---- avisos visibles y salida clara de Ajustes ---- */
+(function(){
+const css=document.createElement('style');
+css.textContent='#toastV2{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);max-width:92vw;background:#1b1f2a;color:#fff;padding:13px 18px;border-radius:14px;font:600 15px/1.35 Inter,Arial,sans-serif;z-index:100010;box-shadow:0 8px 28px rgba(0,0,0,.3);display:none;text-align:center}#closeSetV2{position:fixed;top:0;left:0;right:0;z-index:100004;display:none;background:#ed001c;color:#fff;border:0;padding:15px;font:700 16px Inter,Arial,sans-serif;cursor:pointer}';
+document.head.appendChild(css);
+const t=document.createElement('div');t.id='toastV2';document.body.appendChild(t);
+let tm;
+window.showSharePointMessage=function(m){try{const s=document.getElementById('saveState');if(s)s.textContent=m}catch(e){}
+ if(/guardad|^guardado/i.test(String(m))&&String(m).length<20)return;
+ t.textContent=m;t.style.display='block';clearTimeout(tm);tm=setTimeout(()=>{t.style.display='none'},4500)};
+const home=document.getElementById('homeV13');
+const b=document.createElement('button');b.id='closeSetV2';b.textContent='← Volver a la valoración';document.body.appendChild(b);
+function sync(){b.style.display=(home&&home.style.display!=='none')?'block':'none';if(home)home.style.paddingTop=(home.style.display!=='none')?'56px':''}
+if(home){new MutationObserver(sync).observe(home,{attributes:true,attributeFilter:['style']});sync()}
+b.onclick=()=>{home.style.display='none';document.querySelectorAll('button.secondary').forEach(x=>{if(x.textContent==='Cerrar ajustes')x.remove()})};
+const st=document.getElementById('settingsTopV1');
+if(st)st.onclick=()=>{home.style.display='block';document.querySelectorAll('button.secondary').forEach(x=>{if(x.textContent==='Cerrar ajustes')x.remove()});window.scrollTo(0,0)};
+})();
+
+/* ---- barra más simple ---- */
+(function(){
+const c=document.createElement('style');
+c.textContent='[data-fulltool="move"],#redoV13,#selectV13,#dupV13,#delV13,#continueV13{display:none!important}';
+document.head.appendChild(c);
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-fulltool],[data-tool]');
+ if(!b)return;const t=b.dataset.fulltool||b.dataset.tool;
+ if(t&&t===tool&&t!=='select'){ev.stopImmediatePropagation();ev.preventDefault();setTool('select')}},true);
+document.addEventListener('click',ev=>{const d=ev.target.closest&&ev.target.closest('.device');
+ if(d&&tool==='device'&&activeDevice===d.dataset.code){ev.stopImmediatePropagation();ev.preventDefault();setTool('select')}},true);
+const of=setPlanFullscreen;setPlanFullscreen=function(on){of(on);if(on)setTool('select')};
+setTool('select');
+})();
+
+/* ---- firma del técnico guardada en Ajustes ---- */
+(function(){
+const FK='firma_tecnico_fija';
+const get=()=>{try{return localStorage.getItem(FK)||''}catch(e){return ''}};
+function aplicar(){const f=get();if(!f)return;let cur='';try{cur=safeStorage.getItem('sigTec')||''}catch(e){}
+ if(cur)return;try{safeStorage.setItem('sigTec',f)}catch(e){}
+ const c=document.getElementById('sigTec');if(c){const x=c.getContext('2d');const im=new Image();im.onload=()=>{x.clearRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);try{validateWizard()}catch(e){}};im.src=f}
+ try{validateWizard()}catch(e){}}
+const home=document.getElementById('homeV13');
+const btn=[...home.querySelectorAll('button')].find(b=>b.textContent.trim()==='Guardar datos');
+const box=document.createElement('div');box.id='firmaFijaV2';box.style.cssText='margin:14px 0 6px';
+box.innerHTML='<label style="font-weight:700">Firma del técnico (se pone sola en cada valoración)</label><canvas id="sigFijaV2" width="500" height="160" style="display:block;width:100%;max-width:420px;height:auto;aspect-ratio:500/160;border:1px solid #c9ccd6;border-radius:12px;background:#fff;touch-action:none;margin:6px 0"></canvas><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="secondary" id="sigFijaGuardar">Guardar firma</button><button class="secondary" id="sigFijaBorrar">Borrar firma guardada</button></div><small id="sigFijaEstado" style="display:block;margin-top:6px;color:#555"></small>';
+if(btn&&btn.parentNode)btn.parentNode.insertBefore(box,btn.nextSibling);else home.appendChild(box);
+const c=document.getElementById('sigFijaV2'),x=c.getContext('2d');x.lineWidth=3;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#111';
+const estado=document.getElementById('sigFijaEstado');
+function pintaGuardada(){x.clearRect(0,0,c.width,c.height);const f=get();if(f){const im=new Image();im.onload=()=>x.drawImage(im,0,0,c.width,c.height);im.src=f}estado.textContent=f?'Hay una firma guardada. Se usará en todas las valoraciones nuevas.':'Aún no hay firma guardada: firma arriba y pulsa «Guardar firma».'}
+let dr=false,lx=0,ly=0;const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+c.addEventListener('pointerdown',e=>{e.preventDefault();dr=true;[lx,ly]=pos(e);c.setPointerCapture(e.pointerId);x.beginPath();x.moveTo(lx,ly);x.lineTo(lx+.1,ly+.1);x.stroke()});
+c.addEventListener('pointermove',e=>{if(!dr)return;e.preventDefault();const[px,py]=pos(e);x.beginPath();x.moveTo(lx,ly);x.lineTo(px,py);x.stroke();lx=px;ly=py});
+['pointerup','pointercancel'].forEach(t=>c.addEventListener(t,()=>{dr=false}));
+document.getElementById('sigFijaGuardar').onclick=()=>{const d=x.getImageData(0,0,c.width,c.height).data;let any=false;for(let i=3;i<d.length;i+=4)if(d[i]>0){any=true;break}
+ if(!any){showSharePointMessage('Firma primero en el recuadro');return}
+ try{localStorage.setItem(FK,c.toDataURL());localStorage.removeItem('sigTec')}catch(e){}
+ pintaGuardada();aplicar();showSharePointMessage('Firma guardada')};
+document.getElementById('sigFijaBorrar').onclick=()=>{try{localStorage.removeItem(FK)}catch(e){}pintaGuardada();showSharePointMessage('Firma guardada borrada')};
+pintaGuardada();
+const oSS=showStep;showStep=function(n){oSS(n);if(n===4||n===5)aplicar()};
+aplicar();
+window.__v2.firmaFija={aplicar,get};
+})();
 })();
 
 </script>
