@@ -1241,7 +1241,7 @@ showStep=function(n){if(n!==2){selObj=null;guides=[]}if(n===3)syncZones();oldSho
 
 /* ---------- final y correo ---------- */
 function sentPanel(name,blob,mailto){const o=document.createElement('div');o.id='sentV2';
- o.innerHTML=`<div><b style="font-size:17px">Correo preparado</b><span>Se ha abierto tu aplicación de correo con los destinatarios, el asunto y el texto. Adjunta el PDF si no se ha adjuntado:</span><button class="primary" id="sShare">Compartir PDF</button><button class="secondary" id="sDown">Descargar PDF</button><button class="secondary" id="sMail">Abrir el correo otra vez</button><hr style="width:100%;border:0;border-top:1px solid #ddd"><span>Cuando lo hayas enviado, empieza una valoración nueva. Hasta entonces tus datos siguen guardados.</span><button class="primary" id="sDone">Ya enviado · valoración nueva</button><button class="secondary" id="sBack">Seguir con esta valoración</button></div>`;
+ o.innerHTML=`<div><b style="font-size:17px">Correo preparado</b><span>Se ha descargado el PDF y se abre tu aplicación de correo con los destinatarios, el asunto y el texto. Adjunta el PDF descargado (o usa Compartir PDF):</span><button class="primary" id="sShare">Compartir PDF</button><button class="secondary" id="sDown">Descargar PDF</button><button class="secondary" id="sMail">Abrir el correo otra vez</button><hr style="width:100%;border:0;border-top:1px solid #ddd"><span>Cuando lo hayas enviado, empieza una valoración nueva. Hasta entonces tus datos siguen guardados.</span><button class="primary" id="sDone">Ya enviado · valoración nueva</button><button class="secondary" id="sBack">Seguir con esta valoración</button></div>`;
  document.body.appendChild(o);const v=window._v2;
  E('sShare').onclick=async()=>{try{const f=new File([blob],name,{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:name});else v.downloadBlobV1(blob,name)}catch(e){if(e&&e.name!=='AbortError')showSharePointMessage('No se pudo compartir: '+(e.message||e))}};
  E('sDown').onclick=()=>v.downloadBlobV1(blob,name);
@@ -1253,7 +1253,8 @@ async function finishV2(){try{const v=window._v2;save();v.saveHistoryV1();
  const to=c.to||'soporteinstalaciones@verisure.es',cc=c.cc||'angel.garcia@verisure.es';
  const mailto='mailto:'+encodeURIComponent(to)+'?cc='+encodeURIComponent(cc)+'&subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
  const blob=v.nativePdfBlobV1(),name=`VALORACION_${safeFilePart(state.clienteNombre)||'PROSPECTO'}.pdf`;
- sentPanel(name,blob,mailto);setTimeout(()=>{window.location.href=mailto},450)}catch(e){showSharePointMessage('Error al preparar correo: '+(e.message||e))}}
+ try{v.downloadBlobV1(blob,name)}catch(e2){showSharePointMessage('No se pudo descargar el PDF: '+(e2.message||e2))}
+ sentPanel(name,blob,mailto);setTimeout(()=>{window.location.href=mailto},1600)}catch(e){showSharePointMessage('Error al preparar correo: '+(e.message||e))}}
 E('finishV13').onclick=finishV2;
 window.__v2={syncZones,resumen,roomOf,avisos,addRoom,get sel(){return selObj},set sel(v){selObj=v},get iman(){return iman},set iman(v){iman=v;paintIman()},undoV2,redoV2};
 
