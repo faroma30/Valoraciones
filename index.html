@@ -1103,7 +1103,7 @@ function onDown(e){
   if(i>=0){drag={kind:'resize',obj:selObj,idx:i,pid:e.pointerId,r0:{x:selObj.x,y:selObj.y,w:selObj.w,h:selObj.h}};pc.setPointerCapture(e.pointerId);return}}
  const h=hit(p);selObj=h;
  if(h){drag={kind:h.type,obj:h,pid:e.pointerId,p0:p,moved:false};
-  if(h.type==='room'){drag.r0={x:h.x,y:h.y,w:h.w,h:h.h};drag.items=P().filter(o=>(o.type==='device'&&roomOf(o)===h)||((o.type==='door'||o.type==='window')&&onWall(o,h))).map(o=>({o,x:o.x,y:o.y}))}
+  if(h.type==='room'){drag.r0={x:h.x,y:h.y,w:h.w,h:h.h};drag.items=P().filter(o=>(o.type==='door'||o.type==='window')&&onWall(o,h)).map(o=>({o,x:o.x,y:o.y}))}
   pc.setPointerCapture(e.pointerId)}
  redrawPlan();updateSelPanel()}
 function onMove(e){if(!drag||e.pointerId!==drag.pid)return;e.preventDefault();const p=planPos(e);drag.moved=true;const o=drag.obj;
@@ -1279,7 +1279,7 @@ if(st)st.onclick=()=>{home.style.display='block';document.querySelectorAll('butt
 /* ---- barra más simple ---- */
 (function(){
 const c=document.createElement('style');
-c.textContent='[data-fulltool="move"],#redoV13,#selectV13,#dupV13,#delV13,#continueV13{display:none!important}';
+c.textContent='.zone select.arm{min-width:92px;font-weight:700}@media(min-width:700px){.zone{grid-template-columns:55px 1.2fr 1.3fr 1fr 112px}}[data-fulltool="move"],#redoV13,#selectV13,#dupV13,#delV13,#continueV13{display:none!important}';
 document.head.appendChild(c);
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-fulltool],[data-tool]');
  if(!b)return;const t=b.dataset.fulltool||b.dataset.tool;
