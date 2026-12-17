@@ -945,7 +945,7 @@ if(E('settingsTopV1'))E('settingsTopV1').onclick=()=>{E('homeV13').style.display
 if(E('homeV13'))E('homeV13').style.display='none';
 })();
 </script>
-<div id="updateStampV1" style="text-align:center;font:10px Arial;color:#777;padding:10px 4px 18px">V2 · 16/12/2026 · croquis con estancias y cantidades por zona</div>
+<div id="updateStampV1" style="text-align:center;font:10px Arial;color:#777;padding:10px 4px 18px">V2 · 17/12/2026 · croquis más grande</div>
 
 <script>
 (()=>{
@@ -1143,6 +1143,34 @@ const st=document.createElement('style');st.textContent=`
 #sentV2 >div{background:#fff;border-radius:18px;padding:20px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:12px;font-size:15px}
 #sentV2 button{min-height:48px}
 `;document.head.appendChild(st);
+/* ---------- V3 · croquis más grande en móvil vertical: una fila de herramientas arriba, dispositivos abajo ---------- */
+const stV3=document.createElement('style');stV3.id='croquisV3';stV3.textContent=`
+@media(max-width:760px) and (orientation:portrait){
+.planStep .planFullscreenBar{display:contents!important}
+.planStep .fullTools,.planStep .fullDevices,.planStep #roomBarV2{flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;-webkit-overflow-scrolling:touch;scrollbar-width:none;flex:0 0 auto!important;width:auto!important;padding:6px 8px;gap:6px;box-sizing:border-box}
+.planStep .fullTools::-webkit-scrollbar,.planStep .fullDevices::-webkit-scrollbar,.planStep #roomBarV2::-webkit-scrollbar{display:none}
+.planStep .fullTools{order:0;border-bottom:1px solid var(--line);background:#fff}
+.planStep .canvasBox{order:1;flex:1 1 0!important;min-height:0!important}
+.planStep #selPanelV2{order:2;flex:0 0 auto}
+.planStep #activeDevV2{order:3;flex:0 0 auto;padding:4px 10px 0;font-size:12px}
+.planStep #roomBarV2{order:4}
+.planStep .fullDevices{order:5;background:#fff;border-top:1px solid var(--line)}
+.planStep .fullTools button{min-height:44px!important;padding:6px 12px!important;flex:0 0 auto}
+.planStep .fullDevices button.device{min-width:58px!important;min-height:52px!important;padding:3px 6px!important;flex:0 0 auto}
+.planStep #roomBarV2 button,.planStep #roomBarV2 select{flex:0 0 auto;min-height:44px}
+}`;document.head.appendChild(stV3);
+{const box=document.querySelector('.planStep .canvasBox');
+ const fitV3=()=>{try{
+  if(!box||!matchMedia('(max-width:760px) and (orientation:portrait)').matches)return;
+  const r=box.getBoundingClientRect();if(r.width<50||r.height<50)return;
+  let need=850;
+  (state.plan||[]).forEach(o=>{[o.y,o.y1,o.y2].forEach(v=>{if(typeof v==='number')need=Math.max(need,v+40)});if(typeof o.y==='number'&&typeof o.h==='number')need=Math.max(need,o.y+o.h+40);(o.points||[]).forEach(p=>{if(p&&typeof p.y==='number')need=Math.max(need,p.y+40)})});
+  const h=Math.round(Math.max(need,pc.width*r.height/r.width));
+  if(Math.abs(h-pc.height)>2){pc.height=h;redrawPlan()}
+ }catch(e){}};
+ if(box&&window.ResizeObserver)new ResizeObserver(fitV3).observe(box);
+ window.addEventListener('orientationchange',()=>setTimeout(fitV3,300));window.addEventListener('resize',()=>setTimeout(fitV3,100));
+ window.fitCroquisV3=fitV3}
 const tools=document.querySelector('.fullTools'),bar=document.querySelector('.planFullscreenBar');
 const mk=(txt,tl)=>{const b=document.createElement('button');b.className='secondary';b.dataset.fulltool=tl;b.textContent=txt;b.onclick=()=>setTool(tl);return b};
 const moveBtn=tools.querySelector('[data-fulltool="move"]'),wallBtn=tools.querySelector('[data-fulltool="wall"]');
